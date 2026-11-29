@@ -20,11 +20,6 @@ const DAILY_HABITS = [
 
 // Habits with a routine: tapping the row opens the list, tapping again checks it
 // off. Keyed by habit key; items are [name, detail], read-only.
-const POSTURE_STEPS = [   // current rehab — same for both sessions; update as it progresses
-  ['Seated chest lifts',  '4 reps'],
-  ['Seated spine twists', '4 reps'],
-  ['Laser clocks',        '12, 9, 3, 6'],
-];
 const HABIT_STEPS = {
   'Morning mobility': [
     ['Sun salutations',     '1 min'],
@@ -39,8 +34,6 @@ const HABIT_STEPS = {
     ['Wall ankle mobility', '1 min'],
     ['Dead hang',           '1 min'],
   ],
-  'Posture 1': POSTURE_STEPS,
-  'Posture 2': POSTURE_STEPS,
 };
 
 const SOCIAL_WEEKS_AHEAD = 4;   // future weeks you can plan on the Social page
@@ -545,6 +538,8 @@ function go(p) {
     state.weekly[page] = state.dayKey;
     saveState();
   }
+  // A workout page always starts as the plain exercise list
+  if (page in WORKOUTS && p !== page) activeExercise[page] = null;
   // Entering Bike or Skills: pick up anything the hourly workflow committed
   if (stravaTabOf(p) && stravaTabOf(p) !== stravaTabOf(page)) refreshStrava();
   if (stravaTabOf(p) && p.endsWith('History')) loadStravaHistory();
@@ -939,12 +934,8 @@ function updateExercise(name, i, fn) {
   saveState();
 }
 
-// The expanded exercise: the one last opened, else the first not yet done.
-function currentExercise(name) {
-  if (name in activeExercise) return activeExercise[name];
-  const i = WORKOUTS[name].exercises.findIndex((_, j) => !exerciseEntry(name, j).done);
-  return i === -1 ? null : i;
-}
+// The expanded exercise, or null when only the list is showing (the default).
+const currentExercise = name => activeExercise[name] ?? null;
 
 // Next not-done exercise after i, wrapping around; null if all done.
 function nextOpenExercise(name, i) {
@@ -1267,7 +1258,7 @@ async function loadMoreHistory() {
 }
 
 // Tapping an exercise row: the open one → complete it and open the next;
-// a done one → reopen it; any other → jump to it.
+// a done one → reopen it; any other → open it.
 function tapExercise(name, i) {
   if ($('workoutList').contains(document.activeElement)) document.activeElement.blur(); // close the keyboard so the list can redraw
   const entry = exerciseEntry(name, i);
@@ -1348,6 +1339,19 @@ document.addEventListener('click', e => {
   openHabit = null;
   render();
 }, true);   // capture: runs before the list's own click handler
+
+// Same on a workout page: a tap outside the open exercise's card collapses it
+// back to the plain list (the title counts as outside; the Done chip doesn't).
+// Tapping another exercise row still opens that one.
+document.addEventListener('click', e => {
+  if (!(page in WORKOUTS) || currentExercise(page) == null) return;
+  if (e.target.closest('.open-card, .ex-row, button, #topNav')) return;
+  e.stopPropagation();
+  e.preventDefault();
+  if ($('workoutList').contains(document.activeElement)) document.activeElement.blur();
+  activeExercise[page] = null;
+  render();
+}, true);
 
 $('habitList').addEventListener('click', e => {
   const row = e.target.closest('[data-i]');

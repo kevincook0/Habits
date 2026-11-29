@@ -447,3 +447,7 @@ button {
   color: var(--text);
   text-decoration: underline;
 }
+
+/* iOS only sends a tap on non-clickable areas (title, blank space) when the
+   element looks clickable; the workout page needs those to collapse an exercise */
+body:has(#pageWorkout:not([hidden])) { cursor: pointer; }
