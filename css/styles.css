@@ -186,6 +186,9 @@ button {
 /* Social: day label on top, free-text plan below */
 .social-row { flex-direction: column; justify-content: flex-start; gap: 4px; cursor: text; }
 .social-row:focus-within { background: var(--surface); }
+.social-head { display: flex; justify-content: space-between; gap: 12px; }
+.social-week + .social-week { margin-top: 24px; }   /* same as the gap under Mindset */
+.social-week.pending { pointer-events: none; }   /* shown from cache until the week is read */
 .social-input {
   width: 100%;
   padding: 0;
