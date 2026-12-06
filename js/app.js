@@ -5,12 +5,14 @@ const DAILY_HABITS = [
   { key: 'Out of bed by 7:30am',     label: 'Up by 7:30'   },
   { key: 'Make bed + open window',   label: 'Make bed'     },
   { key: 'Supplements',              label: 'Supplements'  },
-  { key: 'Morning mobility',         label: 'Mobility'     },
+  { key: 'Morning mobility',         label: 'Morning mobility' },
+  { key: 'Healthy hips',             label: 'Healthy hips', everyOtherDay: true },
   { key: 'Posture 1',                label: 'Posture 1'    },
   { key: 'Skincare',                 label: 'Skincare'     },
   { key: 'Minoxidil (AM)',           label: 'Minoxidil 1'  },
   { key: 'Salad',                    label: 'Salad'        },
   { key: 'Distraction-free lunch',   label: 'Distraction-free lunch' },
+  { key: 'Tennis elbow rehab',       label: 'Tennis rehab' },
   { key: 'Posture 2',                label: 'Posture 2'    },
   { key: 'Minoxidil (PM)',           label: 'Minoxidil 2'  },
   { key: 'French lesson',            label: 'French'       },   // ticked by Bonjour-hi when a Learn session is finished
@@ -382,6 +384,8 @@ function ensureFreshKeys(s) {
   const dayKey  = getDayKey();
   const weekKey = getWeekKey();
   if (s.dayKey  !== dayKey)  {
+    // Keep the day that just ended in history (every-other-day habits look at yesterday)
+    if (s.dayKey && s.daily) { habitHistory[s.dayKey] = s.daily; cacheHistory(habitHistory); }
     s.dayKey = dayKey;
     s.daily  = {};
     if (synced) Object.assign(synced, { dayKey, daily: {} });   // nothing of the new day has been sent yet
@@ -404,9 +408,9 @@ function ensureFreshKeys(s) {
   return s;
 }
 
+let habitHistory = readHistoryCache() || {};   // dayKey → daily (declared first: ensureFreshKeys writes to it)
 let state        = ensureFreshKeys(readLocalCache());
 synced           = clone(state);               // until the first read: assume the cache is what the server has
-let habitHistory = readHistoryCache() || {};   // dayKey → daily
 
 function markPlansFresh() {
   plansStale = false;
@@ -512,7 +516,29 @@ function isHabitDone(daily, key) {
   return !!daily[key];
 }
 
-const countDone = daily => DAILY_HABITS.filter(h => isHabitDone(daily, h.key)).length;
+// A day's stored ticks, wherever they live: today, the past day open, or history.
+function dailyFor(dayKey) {
+  if (dayKey === state.dayKey) return state.daily;
+  if (viewDay?.dayKey === dayKey) return viewDay.daily;
+  return habitHistory[dayKey] || {};
+}
+
+// Every-other-day habits are due unless they were done the day before, so a missed
+// day carries over until it's ticked. A day it was done always counts as due.
+function isDue(habit, dayKey) {
+  if (!habit.everyOtherDay) return true;
+  return isHabitDone(dailyFor(dayKey), habit.key)
+      || !isHabitDone(dailyFor(addDays(dayKey, -1)), habit.key);
+}
+
+const habitsFor = dayKey => DAILY_HABITS.filter(h => isDue(h, dayKey));
+
+// { done, total } over the habits due that day
+function dayScore(dayKey) {
+  const habits = habitsFor(dayKey);
+  const daily  = dailyFor(dayKey);
+  return { done: habits.filter(h => isHabitDone(daily, h.key)).length, total: habits.length };
+}
 
 // ── View state ───────────────────────────────────────────────
 let page          = 'Habits';  // a TABS entry, 'History', 'Progress', 'Social', or '<Bike|Skills>History'
@@ -692,7 +718,8 @@ function renderNav() {
     let foot, done = false;
     const dateFoot = v => `<span class="nav-date">${typeof v === 'string' ? tabDate(v) : ''}</span><span class="nav-dot"></span>`;
     if (tab === 'Habits') {
-      foot = progressBar(countDone(state.daily) / DAILY_HABITS.length);
+      const { done: n, total } = dayScore(state.dayKey);
+      foot = progressBar(n / total);
     } else if (tab === 'Bike') {
       const g = stravaGoal(stravaData[currentStravaWeek()]?.data);
       foot = progressBar(g.pct, `goal${g.complete ? ' complete' : ''}`);
@@ -714,17 +741,17 @@ function renderNav() {
 
 function renderHabits() {
   const day   = viewDay || state;
-  const done  = countDone(day.daily);
-  $('habitsCount').textContent = `${done}/${DAILY_HABITS.length}`;
+  const { done, total } = dayScore(day.dayKey);
+  $('habitsCount').textContent = `${done}/${total}`;
   renderMindset('habitsMindset', 'habits', HABITS_MINDSET);
   $('dateChip').textContent    = chipDate(day.dayKey);
   const list = $('habitList');
   list.classList.toggle('loading', !!viewDay && !viewDay.loaded);
-  list.classList.toggle('all-done', done === DAILY_HABITS.length);
-  list.innerHTML = DAILY_HABITS.map(({ key, label }, i) => {
+  list.classList.toggle('all-done', done === total);
+  list.innerHTML = habitsFor(day.dayKey).map(({ key, label }) => {
     const isDone = isHabitDone(day.daily, key);
     const isOpen = !isDone && openHabit === key;
-    const row = `<div class="row habit-row${isDone ? ' done' : ''}${isOpen ? ' active' : ''}" role="button" data-i="${i}">
+    const row = `<div class="row habit-row${isDone ? ' done' : ''}${isOpen ? ' active' : ''}" role="button" data-habit="${key}">
       <span class="row-label">${label}</span>${isDone ? CHECK_SVG : ''}
     </div>`;
     if (!isOpen) return row;
@@ -739,13 +766,12 @@ function renderHistory() {
   let html = '';
   let key  = state.dayKey;
   for (let i = 0; i < historyDays; i++) {
-    const daily = key === state.dayKey ? state.daily : (habitHistory[key] || {});
-    const done  = countDone(daily);
+    const { done, total } = dayScore(key);
     html += `<div class="row history-row" role="button" data-day="${key}">
       <span class="row-label">${longDate(key)}</span>
       <span class="history-right">
-        <span class="history-count">${done}/${DAILY_HABITS.length}</span>
-        ${progressBar(done / DAILY_HABITS.length, 'history-bar')}
+        <span class="history-count">${done}/${total}</span>
+        ${progressBar(done / total, 'history-bar')}
       </span>
     </div>`;
     key = addDays(key, -1);
@@ -786,7 +812,8 @@ const aheadWeekKeys = () =>
   Array.from({ length: SOCIAL_WEEKS_AHEAD }, (_, i) => addDays(state.weekKey, (i + 1) * 7));
 
 function renderSocial() {
-  $('socialCount').textContent = `${countDone(state.daily)}/${DAILY_HABITS.length}`;
+  const score = dayScore(state.dayKey);
+  $('socialCount').textContent = `${score.done}/${score.total}`;
   renderMindset('socialMindset', 'social', SOCIAL_MINDSET);
   // Don't rebuild under the keyboard (the minute timer and Strava fetches also render)
   if ($('socialList').contains(document.activeElement)) return;
@@ -892,15 +919,17 @@ function fitHeight(el) {
 
 // Completion rate per habit across past days in habitHistory. Today is left out
 // (it's still in progress), and so are 0/N days — vacation, or nothing was logged.
+// Every-other-day habits only count the days they were due.
 function renderProgress() {
   const days = Object.keys(habitHistory)
-    .filter(k => k < state.dayKey && countDone(habitHistory[k]) > 0)
-    .map(k => habitHistory[k]);
+    .filter(k => k < state.dayKey && dayScore(k).done > 0);
   $('progressNote').textContent = days.length
     ? `${days.length} day${days.length === 1 ? '' : 's'} counted`
     : 'No days logged yet';
-  $('progressList').innerHTML = DAILY_HABITS.map(({ key, label }) => {
-    const pct = days.length ? days.filter(d => isHabitDone(d, key)).length / days.length : 0;
+  $('progressList').innerHTML = DAILY_HABITS.map(habit => {
+    const { key, label } = habit;
+    const due = days.filter(k => isDue(habit, k));
+    const pct = due.length ? due.filter(k => isHabitDone(habitHistory[k], key)).length / due.length : 0;
     return `<div class="row progress-row">
       <span class="progress-top">
         <span class="row-label">${label}</span>
@@ -1357,8 +1386,8 @@ document.addEventListener('click', e => {
 }, true);
 
 $('habitList').addEventListener('click', e => {
-  const row = e.target.closest('[data-i]');
-  if (row) tapHabit(DAILY_HABITS[row.dataset.i].key);
+  const row = e.target.closest('[data-habit]');
+  if (row) tapHabit(row.dataset.habit);
 });
 
 $('dateChip').addEventListener('click', () => go('History'));
