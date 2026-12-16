@@ -105,9 +105,6 @@ button {
   background: var(--green);
 }
 .nav-bar-fill[style*="width:0%"] { min-width: 0; }
-/* Weekly goal bars (Bike): dark until the goal is hit, then green */
-.nav-bar.goal .nav-bar-fill { background: var(--ink); }
-.nav-bar.goal.complete .nav-bar-fill { background: var(--green); }
 
 /* ── Page ──────────────────────────────────────────────────── */
 .page {
