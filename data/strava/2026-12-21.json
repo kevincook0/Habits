@@ -1,18 +1,27 @@
 {
-  "generatedAt": "2026-12-21T05:57:26.613Z",
+  "generatedAt": "2026-12-23T00:35:05.678Z",
   "weekStart": "2026-12-21T00:00:00-05:00",
   "weekEnd": "2026-12-28T00:00:00-05:00",
   "totals": {
-    "movingTimeSec": 0,
-    "distanceKm": 0,
-    "elevationM": 0,
-    "rideCount": 0
+    "movingTimeSec": 1825,
+    "distanceKm": 14.85,
+    "elevationM": 60,
+    "rideCount": 1
   },
   "goal": {
     "goalMin": 240,
-    "doneMin": 0,
+    "doneMin": 30,
     "complete": false
   },
-  "rides": [],
+  "rides": [
+    {
+      "id": 21437281533,
+      "name": "Zwift - Temple Trek in Watopia",
+      "startDate": "2026-12-22T22:09:39Z",
+      "movingTimeSec": 1825,
+      "distanceKm": 14.85,
+      "elevationM": 60
+    }
+  ],
   "racket": []
 }
