@@ -2,7 +2,6 @@
 // `key` is the name stored in Supabase. The physical habit buttons write these
 // exact strings and history is keyed on them — don't rename. `label` is display only.
 const DAILY_HABITS = [
-  { key: 'Out of bed by 7:30am',     label: 'Up by 7:30'   },
   { key: 'Make bed + open window',   label: 'Make bed'     },
   { key: 'Supplements',              label: 'Supplements'  },
   { key: 'Morning mobility',         label: 'Morning mobility' },
@@ -91,20 +90,7 @@ const WORKOUTS = {
 };
 
 // ── Mindset affirmations ─────────────────────────────────────
-// Read-only accordions: Habits (general), Social (charisma), Sport (competition).
-const HABITS_MINDSET = [
-  'I will be kind to myself and to others.',
-  'I make decisions with an abundance mindset.',
-  'I will have the courage to grow up and fulfill my potential.',
-  'I choose short-term discomfort over regret.',
-  'I don’t wait to feel ready. I just do it.',
-  'I take the shot even if I’m likely to miss.',
-  'I punch above my weight class.',
-  'I will be brave for 5 minutes longer than everyone else.',
-  'I prioritize living the life I want to live over the fear of public failure (~1% of people).',
-  'I do what I want without fear of judgement — I dance like no one’s watching.',
-  'The hard days aren’t setbacks, they’re the forge.',
-];
+// Read-only accordions: Social (charisma), Sport (competition).
 const SOCIAL_MINDSET = [
   'I will prepare to be noticed — believe you belong.',
   'I will treat strangers like old friends — assume familiarity.',
@@ -743,7 +729,6 @@ function renderHabits() {
   const day   = viewDay || state;
   const { done, total } = dayScore(day.dayKey);
   $('habitsCount').textContent = `${done}/${total}`;
-  renderMindset('habitsMindset', 'habits', HABITS_MINDSET);
   $('dateChip').textContent    = chipDate(day.dayKey);
   const list = $('habitList');
   list.classList.toggle('loading', !!viewDay && !viewDay.loaded);
