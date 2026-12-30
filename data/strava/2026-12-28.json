@@ -1,18 +1,27 @@
 {
-  "generatedAt": "2026-12-28T09:59:38.204Z",
+  "generatedAt": "2026-12-30T23:49:49.766Z",
   "weekStart": "2026-12-28T00:00:00-05:00",
   "weekEnd": "2027-01-04T00:00:00-05:00",
   "totals": {
-    "movingTimeSec": 0,
-    "distanceKm": 0,
-    "elevationM": 0,
-    "rideCount": 0
+    "movingTimeSec": 2645,
+    "distanceKm": 15.45,
+    "elevationM": 289,
+    "rideCount": 1
   },
   "goal": {
     "goalMin": 240,
-    "doneMin": 0,
+    "doneMin": 44,
     "complete": false
   },
-  "rides": [],
+  "rides": [
+    {
+      "id": 21525189448,
+      "name": "Zwift - Hairpin Wizard",
+      "startDate": "2026-12-30T17:19:29Z",
+      "movingTimeSec": 2645,
+      "distanceKm": 15.45,
+      "elevationM": 289
+    }
+  ],
   "racket": []
 }
